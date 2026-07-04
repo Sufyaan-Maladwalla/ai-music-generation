@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Music Generation</title>
+    <meta name="description" content="Generate original piano music with AI">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://unpkg.com/tone@14.7.58/build/Tone.js"></script>
+    <script src="https://unpkg.com/@magenta/music@1.23.1/es6/core.js"></script>
+    <script src="https://unpkg.com/html-midi-player@1.5.0/dist/midi-player.min.js"></script>
+</head>
+<body>
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                        <circle cx="16" cy="16" r="14" stroke="url(#grad1)" stroke-width="2"/>
+                        <path d="M12 10v12M12 10c0 0 8-2 8 4s-8 4-8 4" stroke="url(#grad1)" stroke-width="2" stroke-linecap="round"/>
+                        <circle cx="12" cy="22" r="2.5" fill="url(#grad1)"/>
+                        <defs>
+                            <linearGradient id="grad1" x1="0" y1="0" x2="32" y2="32">
+                                <stop offset="0%" stop-color="#818cf8"/>
+                                <stop offset="100%" stop-color="#c084fc"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="logo-title">AI Music Generation</h1>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <!-- Hero -->
+        <section class="hero">
+            <div class="hero-text">
+                <h2 class="hero-title">Create <span class="gradient-text">Original Music</span></h2>
+                <p class="hero-description">Choose a style and generate unique piano compositions instantly.</p>
+            </div>
+            <div class="hero-viz">
+                <canvas id="waveform-canvas" width="600" height="120"></canvas>
+            </div>
+        </section>
+
+        <!-- Style Selection -->
+        <section class="card card-styles">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" class="card-icon">
+                        <path d="M10 2a8 8 0 100 16 8 8 0 000-16z" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="M10 6v4l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    Choose Your Style
+                </h3>
+            </div>
+            <div class="card-body">
+                <div class="styles-grid">
+                    <div class="style-card active" data-temp="0.8" data-notes="500">
+                        <div class="style-emoji">&#127929;</div>
+                        <div class="style-name">Classical</div>
+                        <div class="style-desc">Elegant piano compositions</div>
+                    </div>
+                    <div class="style-card" data-temp="0.5" data-notes="400">
+                        <div class="style-emoji">&#127748;</div>
+                        <div class="style-name">Calm</div>
+                        <div class="style-desc">Peaceful, ambient melodies</div>
+                    </div>
+                    <div class="style-card" data-temp="1.0" data-notes="600">
+                        <div class="style-emoji">&#9889;</div>
+                        <div class="style-name">Energetic</div>
+                        <div class="style-desc">Lively, upbeat pieces</div>
+                    </div>
+                    <div class="style-card" data-temp="0.95" data-notes="550">
+                        <div class="style-emoji">&#127747;</div>
+                        <div class="style-name">Dramatic</div>
+                        <div class="style-desc">Bold, intense compositions</div>
+                    </div>
+                    <div class="style-card" data-temp="0.7" data-notes="450">
+                        <div class="style-emoji">&#127783;</div>
+                        <div class="style-name">Melancholic</div>
+                        <div class="style-desc">Emotional, expressive pieces</div>
+                    </div>
+                    <div class="style-card" data-temp="1.3" data-notes="500">
+                        <div class="style-emoji">&#127756;</div>
+                        <div class="style-name">Experimental</div>
+                        <div class="style-desc">Unique, avant-garde sounds</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Generate Controls -->
+        <section class="card card-controls">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" class="card-icon">
+                        <path d="M10 3v14M5 8l5-5 5 5M5 12l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Generate
+                </h3>
+            </div>
+            <div class="card-body">
+                <button class="btn btn-outline" id="toggle-advanced" onclick="document.getElementById('advanced-settings').classList.toggle('hidden')" style="width: 100%; margin-bottom: 1rem; border: 2px dashed var(--accent-1); color: var(--accent-1); font-weight: 600; padding: 0.75rem;">
+                    ⚙️ Show Advanced Settings
+                </button>
+                <!-- Advanced settings (hidden by default) -->
+                <div id="advanced-settings" class="hidden">
+                    <div class="control-group">
+                        <label class="control-label">
+                            Creativity
+                            <span class="control-value" id="temp-value">{{ config.temperature }}</span>
+                        </label>
+                        <input type="range" id="temperature" class="slider" min="0.1" max="1.5" step="0.05" value="{{ config.temperature }}">
+                        <div class="slider-labels"><span>Conservative</span><span>Creative</span></div>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">
+                            Duration
+                            <span class="control-value" id="notes-value">{{ config.num_notes }}</span>
+                        </label>
+                        <input type="range" id="num-notes" class="slider" min="50" max="1500" step="50" value="{{ config.num_notes }}">
+                        <div class="slider-labels"><span>~30s</span><span>~5 min</span></div>
+                    </div>
+                </div>
+
+                <button id="generate-btn" class="btn btn-primary btn-generate" {{ "disabled" if not model_ready else "" }}>
+                    <span class="btn-icon">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                            <polygon points="6,3 17,10 6,17" fill="currentColor"/>
+                        </svg>
+                    </span>
+                    <span class="btn-text">Generate Music</span>
+                </button>
+
+                <div id="progress-container" class="progress-container hidden">
+                    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+                    <p class="progress-text" id="progress-text">Initializing...</p>
+                </div>
+
+                {% if not model_ready %}
+                <div class="alert alert-warning">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                        <path d="M8 5v3M8 11h.01M14 8A6 6 0 112 8a6 6 0 0112 0z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    <span>Train the model first to start generating music.</span>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Piano Roll -->
+        <section class="card card-piano-roll">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" class="card-icon">
+                        <rect x="2" y="2" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                    Visualization
+                </h3>
+            </div>
+            <div class="card-body piano-roll-body">
+                <div id="piano-roll-placeholder" class="placeholder">
+                    <svg width="64" height="64" viewBox="0 0 64 64" fill="none" opacity="0.3">
+                        <rect x="8" y="16" width="4" height="32" rx="1" fill="currentColor"/>
+                        <rect x="16" y="20" width="4" height="24" rx="1" fill="currentColor"/>
+                        <rect x="24" y="12" width="4" height="36" rx="1" fill="currentColor"/>
+                        <rect x="32" y="24" width="4" height="20" rx="1" fill="currentColor"/>
+                        <rect x="40" y="8" width="4" height="40" rx="1" fill="currentColor"/>
+                        <rect x="48" y="18" width="4" height="28" rx="1" fill="currentColor"/>
+                    </svg>
+                    <p>Generate a composition to see the visualization</p>
+                </div>
+                <div id="piano-roll-container" style="position: relative; display: none; width: 100%; height: 300px;">
+                    <canvas id="piano-roll-canvas" width="1200" height="300" style="width: 100%; height: 100%; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: rgba(18, 19, 28, 0.6); box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.2);"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Audio Player -->
+        <section class="card card-player" id="player-section" style="display:none;">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" class="card-icon">
+                        <polygon points="6,4 16,10 6,16" fill="currentColor"/>
+                    </svg>
+                    Now Playing
+                </h3>
+            </div>
+            <div class="card-body">
+                <div class="player">
+                    <div class="player-info">
+                        <span class="player-track" id="player-track-name">--</span>
+                        <span class="player-meta" id="player-meta">--</span>
+                    </div>
+                    <midi-player id="midi-player" sound-font="https://storage.googleapis.com/magentadata/js/soundfonts/sgm_plus" style="display: block; width: 100%; margin: 15px 0; padding: 10px; background: #12131a; border: 1px solid rgba(130, 140, 255, 0.2); border-radius: var(--radius-sm); outline: none; box-shadow: inset 0 0 10px rgba(0,0,0,0.5);"></midi-player>
+                    <div class="player-actions">
+                        <a id="download-midi-btn" class="btn btn-sm btn-outline" href="#" download>Download MIDI</a>
+                        <a id="download-wav-btn" class="btn btn-sm btn-outline" href="#" download style="display:none;">Download WAV</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tracks Library -->
+        <section class="card card-library">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" class="card-icon">
+                        <path d="M3 4h14M3 8h14M3 12h10M3 16h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    Your Compositions
+                    <span class="count-badge" id="track-count">{{ tracks|length }}</span>
+                </h3>
+            </div>
+            <div class="card-body">
+                {% if tracks %}
+                <div class="tracks-list" id="tracks-list">
+                    {% for track in tracks %}
+                    <div class="track-item" data-midi="{{ track.midi_url }}" data-wav="{{ track.wav_url or '' }}" data-name="{{ track.name }}">
+                        <div class="track-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
+                                <polygon points="10,8 16,12 10,16" fill="currentColor"/>
+                            </svg>
+                        </div>
+                        <div class="track-info">
+                            <span class="track-name">{{ track.name }}</span>
+                            <span class="track-meta">{{ track.duration }} | {{ track.notes }} notes</span>
+                        </div>
+                        <div class="track-date">{{ track.created }}</div>
+                        <div class="track-actions">
+                            <button class="btn btn-xs btn-ghost play-track-btn" title="Play">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><polygon points="4,2 14,8 4,14" fill="currentColor"/></svg>
+                            </button>
+                            <a href="{{ track.download_url }}" class="btn btn-xs btn-ghost" title="Download" download>
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                                    <path d="M8 2v8M4 7l4 4 4-4M2 13h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="placeholder"><p>No compositions yet. Generate your first one!</p></div>
+                {% endif %}
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>AI Music Generation</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

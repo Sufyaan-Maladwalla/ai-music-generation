@@ -1,0 +1,19 @@
+# AI Music Generation — Python Dependencies
+# Install: pip install -r requirements.txt
+
+# ─── MIDI Processing ─────────────────────────────────────────────────
+music21>=9.0              # Music theory analysis, MIDI parsing (MIT)
+pretty_midi>=0.2.10       # MIDI manipulation optimized for ML pipelines
+mido>=1.3                 # Low-level MIDI I/O
+
+# ─── Deep Learning ───────────────────────────────────────────────────
+tensorflow>=2.15          # Keras LSTM model (use tensorflow-gpu on Colab)
+numpy>=1.24               # Numerical computing
+
+# ─── Audio Playback & Conversion ─────────────────────────────────────
+midi2audio>=0.4           # MIDI → WAV via FluidSynth
+pygame>=2.5               # Real-time MIDI playback fallback
+
+# ─── Visualization & Utilities ───────────────────────────────────────
+matplotlib>=3.7           # Training plots, note distributions
+tqdm>=4.65                # Progress bars
